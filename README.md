@@ -152,6 +152,10 @@ Add `?renderer=webgl` or `?renderer=webgpu` to the address to force a backend, a
 | `tests` | Unit, integration, UI and world tests |
 | `docs` | Guide and notes on WebGPU and WebGL2 |
 
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up, where things are and what to run before you open one.
+
 ## License
 
 MIT for the Frameslice code. Third-party parts keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
