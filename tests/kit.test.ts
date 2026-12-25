@@ -57,6 +57,26 @@ describe('@frameslice/kit', () => {
     expect(a).toBe(10);
     expect(fs.stats().jobs[0]!.ran).toBe(10);
   });
+
+  it('lets a removed job be submitted again under the same name', async () => {
+    const c = clock();
+    const fs = createScheduler({ budgetMs: 10, now: c.now });
+    const ran: string[] = [];
+    const frame = async () => {
+      fs.tick();
+      await new Promise(r => setTimeout(r, 0));
+      c.add(16);
+    };
+    const first = fs.submit({ name: 'boss', run: () => { ran.push('first'); } });
+    await frame();
+    first.remove();
+    await frame();
+    fs.submit({ name: 'boss', run: () => { ran.push('second'); } });
+    await frame();
+    await frame();
+    expect(ran).toEqual(['first', 'second', 'second']);
+    expect(fs.stats().jobs.map(j => j.name)).toEqual(['boss']);
+  });
 });
 
 describe('@frameslice/kit panel verdict', () => {

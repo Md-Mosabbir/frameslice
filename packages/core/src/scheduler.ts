@@ -157,9 +157,12 @@ export class Scheduler {
     if (this.trace.length > this.traceLimit) this.trace.splice(0, Math.ceil(this.traceLimit / 4));
   }
 
-  /** Adds a job in state NEW. It is admitted to READY at the next tick. */
+  /** Adds a job in state NEW. It is admitted to READY at the next tick.
+   * The name of a terminated job can be used again; the new job replaces it. */
   register<H>(spec: JobSpec<H>): PCB<H> {
-    if (this.byName.has(spec.name)) throw new Error(`Job "${spec.name}" is already registered`);
+    const old = this.byName.get(spec.name);
+    if (old && old.state !== 'TERMINATED') throw new Error(`Job "${spec.name}" is already registered`);
+    if (old) this.forget(old);
     const pcb = createPCB(this.nextId++, spec, this.frame, this.defaultCostMs);
     this.jobs.push(pcb);
     this.byId.set(pcb.id, pcb);
@@ -309,6 +312,15 @@ export class Scheduler {
   }
 
   // ---- internals ----
+
+  /** Drops a terminated job. If its last batch is still running, settle() skips it. */
+  private forget(pcb: PCB): void {
+    this.jobs.splice(this.jobs.indexOf(pcb), 1);
+    this.byId.delete(pcb.id);
+    this.byName.delete(pcb.name);
+    this.pendingDeps.delete(pcb.id);
+    this.backoff.delete(pcb.id);
+  }
 
   private resolveGraph(): void {
     for (const j of this.jobs) {

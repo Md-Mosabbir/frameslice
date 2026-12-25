@@ -96,3 +96,46 @@ describe('jobs with no work wait in BLOCKED (like waiting for I/O)', () => {
     expect(s.tick().batch).toHaveLength(1);
   });
 });
+
+describe('registering a name again', () => {
+  const make = () => {
+    const a = adapter();
+    return { a, s: new Scheduler({ policy: new PriorityAging(), adapter: a, frameBudgetMs: 16 }) };
+  };
+
+  it('replaces a terminated job, even while its last batch is in flight', async () => {
+    const { a, s } = make();
+    const old = s.register({ name: 'boss', handle: null });
+    s.tick();
+    s.terminate('boss'); // its batch has not settled yet
+    const fresh = s.register({ name: 'boss', handle: null });
+    await flush();
+    s.tick();
+    expect(s.getJobs()).toEqual([fresh]);
+    expect(fresh.served).toBe(0); // the old batch is not credited to the new job
+    expect(old.state).toBe('TERMINATED');
+    expect(a.batches).toEqual([['boss'], ['boss']]);
+  });
+
+  it('points jobs that depend on the name at the new job', async () => {
+    const { a, s } = make();
+    s.register({ name: 'depth', handle: null });
+    const fog = s.register({ name: 'fog', deps: ['depth'], handle: null });
+    s.tick();
+    await flush();
+    s.terminate('depth');
+    s.tick();
+    await flush();
+    expect(fog.state).toBe('BLOCKED');
+    const depth = s.register({ name: 'depth', handle: null });
+    s.tick();
+    expect(fog.deps).toEqual([depth.id]);
+    expect(a.batches.at(-1)).toContain('depth');
+  });
+
+  it('still throws while the first job is live', () => {
+    const { s } = make();
+    s.register({ name: 'boss', handle: null });
+    expect(() => s.register({ name: 'boss', handle: null })).toThrow('already registered');
+  });
+});
