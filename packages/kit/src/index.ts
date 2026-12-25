@@ -328,6 +328,8 @@ export class Kit {
       name: job.name,
       heavy: 1,
       remove() {
+        // The name may belong to a newer job by now: leave that one alone.
+        if (kit.entries.get(job.name)?.handle !== handle) return;
         kit.entries.delete(job.name);
         kit.core.terminate(job.name);
       },

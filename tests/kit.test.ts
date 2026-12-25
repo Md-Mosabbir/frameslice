@@ -76,6 +76,9 @@ describe('@frameslice/kit', () => {
     await frame();
     expect(ran).toEqual(['first', 'second', 'second']);
     expect(fs.stats().jobs.map(j => j.name)).toEqual(['boss']);
+    first.remove(); // an old handle does not touch the new job
+    await frame();
+    expect(ran).toEqual(['first', 'second', 'second', 'second']);
   });
 });
 
